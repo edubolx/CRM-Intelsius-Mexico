@@ -1,10 +1,3 @@
-import { createClient } from '@supabase/supabase-js';
-
-// Own client and session: signing in here never changes how the rest of the CRM connects.
-export function createInventoryClient(url, key) {
-  return url && key ? createClient(url, key, { auth: { storageKey: 'intelsius-inventario-auth' } }) : null;
-}
-
 const PAGE = 1000;
 
 export function createInventoryRepository(client) {
@@ -23,9 +16,6 @@ export function createInventoryRepository(client) {
     }
   }
   return {
-    async member(userId) {
-      return unwrap(await client.from('inv_members').select('name,role').eq('user_id', userId).maybeSingle());
-    },
     async load() {
       // Entries first: an operation saved meanwhile shows up without lines and is dropped below.
       const entries = await all('inv_entries', 'id');

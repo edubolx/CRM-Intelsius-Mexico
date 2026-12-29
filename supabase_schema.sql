@@ -1,3 +1,5 @@
+-- ATENCIÓN: este archivo crea políticas abiertas (allow_all). Después de ejecutarlo hay que ejecutar
+-- migrations/2026-12-29_crm_close_tables.sql para que el CRM vuelva a exigir inicio de sesión.
 -- ============================================================
 -- CRM Intelsius México — Supabase Schema
 -- Ejecuta este SQL en: Supabase Dashboard → SQL Editor

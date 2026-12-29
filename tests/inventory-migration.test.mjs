@@ -1,5 +1,6 @@
 // The rules below run against a real, disposable PostgreSQL. Point INVENTORY_TEST_PSQL at a psql
-// command for a database that has Supabase's auth schema and roles plus the inventory migration.
+// command for a database that has Supabase's auth schema and roles, supabase_schema.sql and every migration
+// up to 2026-12-29_crm_sign_in.sql.
 // Without it only the static checks run. Never use the CRM database: the test writes rows.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,8 +30,10 @@ const fails = (action, pattern) => assert.throws(action, error => { assert.match
 test('ledger rules hold in PostgreSQL', { skip: !psql && 'INVENTORY_TEST_PSQL is not set' }, () => {
   const [admin, operator, accountant, stranger] = [1, 2, 3, 4].map(() => randomUUID());
   const sku = `T${Date.now()}`, bulk = `${sku}G`, A = `${sku}A`, B = `${sku}B`;
-  run(`INSERT INTO auth.users(id) VALUES ${[admin, operator, accountant, stranger].map(id => `('${id}')`).join(',')};
-    INSERT INTO inv_members(user_id,name,role) VALUES ('${admin}','Admin','admin'),('${operator}','Operador','operador'),('${accountant}','Contador','contador');
+  const person = (id, name) => `('${id}','${name}-${sku}@test.mx',now())`;
+  const email = name => `${name}-${sku}@test.mx`.toLowerCase();
+  run(`INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ${person(admin, 'Admin')},${person(operator, 'Operador')},${person(accountant, 'Contador')},${person(stranger, 'Nadie')};
+    INSERT INTO crm_members(email,name,role) VALUES ('${email('admin')}','Admin','admin'),('${email('operador')}','Operador','operador'),('${email('contador')}','Contador','contador');
     INSERT INTO inv_locations(code,name) VALUES ('${A}','A'),('${B}','B');
     INSERT INTO inv_items(sku,description,tracks_content) VALUES ('${sku}','Caja',true),('${bulk}','Gel',false);`);
   const move = (user, values, line = {}) => as(user, `SELECT inv_register_movement(${json({ request_id: randomUUID(), date: '2026-01-10', client_name: 'Cliente', reason: 'prueba', ...values,
@@ -45,7 +48,7 @@ test('ledger rules hold in PostgreSQL', { skip: !psql && 'INVENTORY_TEST_PSQL is
   fails(() => move(accountant, { type: 'venta' }), /no tiene permiso/);
   assert.notEqual(as(accountant, 'SELECT count(*) FROM inv_items'), '0');
   fails(() => move(operator, { type: 'inventario_inicial' }), /no tiene permiso/);
-  fails(() => as(admin, `INSERT INTO inv_members(user_id,name,role) VALUES ('${stranger}','x','admin')`), /permission denied/);
+  fails(() => as(admin, `INSERT INTO crm_members(email,name,role) VALUES ('${email('nadie')}','x','admin')`), /permission denied/);
   fails(() => as(admin, 'UPDATE inv_balances SET qty = 99'), /permission denied/);
 
   // Opening, retries and basic validation

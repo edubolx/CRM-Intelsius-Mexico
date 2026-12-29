@@ -57,8 +57,7 @@
 .inventory-import header strong { font-size: 18px; white-space: nowrap; }
 .inventory-import > .inventory-actions { margin-top: 12px; }
 .inventory-notes { margin-left: 18px; line-height: 1.7; }
-.inventory-signin, .inventory-dialog { display: flex; flex-direction: column; gap: 13px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 24px; width: 100%; max-width: 420px; }
-.inventory-signin { margin: 40px auto; }
+.inventory-dialog { display: flex; flex-direction: column; gap: 13px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 24px; width: 100%; max-width: 420px; }
 .inventory-dialog h2 { margin: 0; }
 .inventory-dialog .inventory-actions { justify-content: flex-end; }
 .inventory-overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, 0.45); }

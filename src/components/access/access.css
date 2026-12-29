@@ -1,0 +1,19 @@
+.access { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: linear-gradient(180deg, #f3f6fa 0%, #eef2f7 100%); }
+.access-loading { padding: 40px; text-align: center; color: #5d6e80; }
+.access-card { display: flex; flex-direction: column; gap: 13px; width: 100%; max-width: 400px; padding: 26px; background: #fff; border: 1px solid #dfe6ed; border-radius: 12px; color: #172c43; font-size: 14px; }
+.access-card img { height: 40px; align-self: flex-start; }
+.access-card h1 { font-size: 21px; }
+.access-card h2 { font-size: 17px; }
+.access-card label { display: flex; flex-direction: column; gap: 5px; font-weight: 500; }
+.access-card :is(input, button) { font: inherit; color: inherit; min-height: 40px; padding: 8px 11px; background: #fff; border: 1px solid #c3cfdb; border-radius: 7px; }
+.access-card button { cursor: pointer; }
+.access-card button:disabled { cursor: default; opacity: 0.5; }
+.access-card .access-primary { background: #003e7e; border-color: #003e7e; color: #fff; font-weight: 600; }
+.access :is(input, button):focus-visible, .access-overlay :is(input, button):focus-visible, .access-menu button:focus-visible { outline: 3px solid #81d1f3; outline-offset: 2px; }
+.access-muted { color: #5d6e80; font-size: 13px; }
+.access-error { padding: 9px 12px; background: #fde8e8; border-radius: 8px; color: #8b1d18; }
+.access-menu { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: #475569; font-size: 12px; }
+.access-menu > button { font: inherit; color: #003e7e; cursor: pointer; background: #fff; border: 1px solid #cbd5e1; border-radius: 7px; padding: 5px 10px; }
+.access-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, 0.45); }
+.access-inventory-only { min-height: 100vh; padding: 18px; background: #eef2f7; }
+.access-inventory-only > .access-menu { justify-content: flex-end; }
