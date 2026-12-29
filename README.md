@@ -148,3 +148,25 @@ crm-intelsius-mexico/
 | `deals` | Oportunidades de venta (pipeline) |
 | `meddic_evals` | Historial de evaluaciones MEDDIC por deal |
 | `pipeline_stages` | Stages configurables del pipeline Kanban |
+
+---
+
+## Inicio de sesión
+
+El CRM pide correo y contraseña. Entra quien tenga una cuenta confirmada en Supabase → Authentication → Users **y** su correo en la tabla `crm_members`, con rol `admin`, `operador` o `contador`.
+
+- **Agregar a alguien:** crea su cuenta con "Add user" y "Auto Confirm User", y agrega su correo en minúsculas a `crm_members` desde el Table Editor.
+- **Quitar a alguien:** borra su renglón de `crm_members`; pierde el acceso de inmediato.
+- **Orden para publicar:** `migrations/2026-12-29_crm_sign_in.sql`, después la app, y al final `migrations/2026-12-29_crm_close_tables.sql`, cuando un administrador ya haya entrado. Volver a ejecutar `supabase_schema.sql` recrea las políticas abiertas; si lo haces, ejecuta de nuevo el último archivo.
+- Sin variables de Supabase, la app corre en modo local y no pide iniciar sesión.
+
+## Módulo de inventario
+
+Vive en `src/components/inventory/` y usa las tablas `inv_*` de `migrations/2026-12-29_inventory_module.sql`.
+
+- **Acceso:** usa las mismas cuentas que el resto del CRM (ver "Inicio de sesión"). El rol `contador` solo ve el inventario, sin modificarlo.
+- **Historial:** los movimientos no se editan ni se borran; se cancelan con un movimiento contrario. PostgreSQL impide existencias negativas.
+- **Costo:** promedio ponderado en MXN, con gastos de importación prorrateados y sin IVA. Un producto sin pedimento aparece como "Pendiente".
+- **Datos:** este repositorio es público. No subas existencias, costos, pedimentos ni clientes.
+
+Las reglas de la base se prueban contra un PostgreSQL desechable con `INVENTORY_TEST_PSQL="psql -h localhost -U postgres prueba" npm test`.
