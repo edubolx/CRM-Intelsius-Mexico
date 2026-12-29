@@ -148,3 +148,16 @@ crm-intelsius-mexico/
 | `deals` | Oportunidades de venta (pipeline) |
 | `meddic_evals` | Historial de evaluaciones MEDDIC por deal |
 | `pipeline_stages` | Stages configurables del pipeline Kanban |
+
+---
+
+## Módulo de inventario
+
+Vive en `src/components/inventory/` y usa las tablas `inv_*` de `migrations/2026-12-29_inventory_module.sql`.
+
+- **Acceso:** a diferencia del resto del CRM, pide iniciar sesión. Cada persona necesita una cuenta en Supabase → Authentication → Users y una fila en `inv_members` con rol `admin`, `operador` o `contador` (solo lectura).
+- **Historial:** los movimientos no se editan ni se borran; se cancelan con un movimiento contrario. PostgreSQL impide existencias negativas.
+- **Costo:** promedio ponderado en MXN, con gastos de importación prorrateados y sin IVA. Un producto sin pedimento aparece como "Pendiente".
+- **Datos:** este repositorio es público. No subas existencias, costos, pedimentos ni clientes.
+
+Las reglas de la base se prueban contra un PostgreSQL desechable con `INVENTORY_TEST_PSQL="psql -h localhost -U postgres prueba" npm test`.

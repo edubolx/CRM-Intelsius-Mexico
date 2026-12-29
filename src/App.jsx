@@ -14,6 +14,7 @@ import ProspectingCompanyForm from './components/prospecting/ProspectingCompanyF
 import ProspectingContactForm from './components/prospecting/ProspectingContactForm.jsx'
 import ProspectingActivityForm from './components/prospecting/ProspectingActivityForm.jsx'
 import ProjectionsView from './components/projections/ProjectionsView.jsx'
+import InventoryView from './components/inventory/InventoryView.jsx'
 import AgendaView from './components/agenda/AgendaView.jsx'
 import AgendaEditor from './components/agenda/AgendaEditor.jsx'
 import { createAgendaController } from './components/agenda/agendaController.js'
@@ -1678,7 +1679,7 @@ function AppInner(){
   const fUsaDl=useMemo(()=>dls.filter(d=>isUsaHandoverDeal(d) && d.name.toLowerCase().includes(ql)),[dls,ql]);
   const fUs=useMemo(()=>users.filter(u=>u.name.toLowerCase().includes(ql)||u.alias?.toLowerCase().includes(ql)||u.email?.toLowerCase().includes(ql)),[users,ql]);
 
-  const TABS=[{k:"deals",l:t.pipeline,i:"layers"},{k:"usa",l:"USA Handover",i:"layers"},{k:"companies",l:t.companies,i:"building"},{k:"contacts",l:t.contacts,i:"users"},{k:"prospecting",l:lang==="es"?"Prospección":"Prospecting",i:"search"},{k:"projections",l:t.projections,i:"chart"},{k:"agenda",l:"Agenda",i:"history"},{k:"users",l:t.usersTab,i:"users"}];
+  const TABS=[{k:"deals",l:t.pipeline,i:"layers"},{k:"usa",l:"USA Handover",i:"layers"},{k:"companies",l:t.companies,i:"building"},{k:"contacts",l:t.contacts,i:"users"},{k:"prospecting",l:lang==="es"?"Prospección":"Prospecting",i:"search"},{k:"projections",l:t.projections,i:"chart"},{k:"agenda",l:"Agenda",i:"history"},{k:"inventory",l:lang==="es"?"Inventario":"Inventory",i:"template"},{k:"users",l:t.usersTab,i:"users"}];
   const addL=(tab==="deals"||tab==="usa")?t.newDeal:tab==="companies"?t.newCompany:tab==="contacts"?t.newContact:tab==="users"?t.newUser:null;
   const addT=(tab==="deals"||tab==="usa")?"deal":tab==="companies"?"company":tab==="contacts"?"contact":tab==="users"?"user":null;
 
@@ -1825,6 +1826,7 @@ function AppInner(){
               currency={currency}
             />
           )}
+          {tab==="inventory" && <InventoryView companies={cos}/>}
           {tab==="agenda" && (
             <AgendaView rows={agendaRows} today={today()} lang={lang} deals={dls} source={agendaSource} onRetry={agendaSource.retry}
               state={{ ...agendaState, filters: { ...agendaState.filters, search: q } }}
