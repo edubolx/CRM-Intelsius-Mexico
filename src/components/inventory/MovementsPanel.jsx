@@ -48,7 +48,10 @@ export default function MovementsPanel({ data, member, canWrite, repository, rel
 function summarise(operation) {
   // Moves write two entries per line; count the units that arrived (or left, when nothing arrives).
   const incoming = operation.entries.filter(entry => entry.qty > 0);
-  const shown = incoming.length ? incoming : operation.entries;
+  const moved = incoming.length ? incoming : operation.entries;
+  // A set inside a cooler is part of that piece.
+  const pieces = moved.filter(entry => entry.content !== 'en_hielera');
+  const shown = pieces.length ? pieces : moved;
   const units = shown.reduce((sum, entry) => sum + Math.abs(entry.qty), 0);
   const skus = [...new Set(shown.map(entry => entry.sku))];
   return `${formatQty(units)} ${units === 1 ? 'unidad' : 'unidades'} de ${skus.length === 1 ? skus[0] : `${skus.length} productos`}`;

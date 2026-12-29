@@ -1,6 +1,6 @@
 // The rules below run against a real, disposable PostgreSQL. Point INVENTORY_TEST_PSQL at a psql
 // command for a database that has Supabase's auth schema and roles, supabase_schema.sql and every migration
-// up to 2026-12-29_crm_sign_in.sql.
+// up to 2026-12-29_inventory_kits.sql (except 2026-12-29_crm_close_tables.sql).
 // Without it only the static checks run. Never use the CRM database: the test writes rows.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,6 +108,28 @@ test('ledger rules hold in PostgreSQL', { skip: !psql && 'INVENTORY_TEST_PSQL is
   reverse(operator, run(`SELECT id FROM inv_operations WHERE import_id='${importId}'`));
   assert.equal(run(`SELECT cancelled_at IS NOT NULL FROM inv_imports WHERE id='${importId}'`), 't');
   fails(() => as(operator, `UPDATE inv_items SET tracks_content=false WHERE sku='${sku}'`), /ya tiene movimientos/);
+
+  // Complete coolers: the box and its set always travel together
+  const box = `${sku}K`, set = `${sku}S`;
+  run(`INSERT INTO inv_items(sku,description,tracks_content,kit) VALUES ('${box}','Orca',true,'${sku}'),('${set}','Set',false,'${sku}')`);
+  const kitMove = (type, lines, extra = {}) => as(admin, `SELECT inv_register_movement(${json({ request_id: randomUUID(), date: '2026-01-10', client_name: 'Cliente', reason: 'prueba', type, ...extra,
+    lines: lines.map(([code, content, qty, to_content]) => ({ sku: code, qty, location: A, condition: 'disponible', content, to_location: B, to_condition: 'disponible', to_content })) })})`);
+  const together = /se mueve junto con su set/;
+  kitMove('inventario_inicial', [[box, 'con_acumuladores', 3], [set, 'en_hielera', 3], [set, 'no_aplica', 2], [box, 'vacia', 1]]);
+  fails(() => kitMove('venta', [[box, 'con_acumuladores', 1]]), together);
+  fails(() => kitMove('venta', [[set, 'en_hielera', 1]]), together);
+  fails(() => kitMove('transferencia', [[box, 'con_acumuladores', 2], [set, 'en_hielera', 1]]), together);
+  fails(() => kitMove('ajuste_entrada', [[bulk, 'en_hielera', 1]]), /contenido/);
+  fails(() => kitMove('ajuste_entrada', [[box, 'en_hielera', 1]]), /contenido/);
+  const kitSale = kitMove('venta', [[box, 'con_acumuladores', 1], [set, 'en_hielera', 1]]);
+  reverse(admin, kitSale);
+  kitMove('cambio_estado', [[box, 'vacia', 1, 'con_acumuladores'], [set, 'no_aplica', 1, 'en_hielera']]);
+  const kitRental = kitMove('renta_salida', [[box, 'con_acumuladores', 2], [set, 'en_hielera', 2]]);
+  kitMove('renta_retorno', [[box, 'con_acumuladores', 1, 'vacia'], [set, 'en_hielera', 1, 'no_aplica']], { origin_op: kitRental });
+  assert.deepEqual(run(`SELECT sku, location, content, qty FROM inv_balances WHERE sku IN ('${box}','${set}') AND qty > 0 ORDER BY sku, location, content`).split('\n').sort(), [
+    `${box}|${A}|con_acumuladores|2`, `${box}|EN_RENTA|con_acumuladores|1`, `${box}|${B}|vacia|1`,
+    `${set}|${A}|en_hielera|2`, `${set}|${A}|no_aplica|1`, `${set}|${B}|no_aplica|1`, `${set}|EN_RENTA|en_hielera|1`].sort());
+  fails(() => as(operator, `UPDATE inv_items SET kit='otra' WHERE sku='${set}'`), /cambiar su medida/);
 
   // Balances always equal the ledger
   assert.equal(run(`SELECT count(*) FROM (SELECT sku,location,condition,content,sum(qty) q FROM inv_entries GROUP BY 1,2,3,4) e

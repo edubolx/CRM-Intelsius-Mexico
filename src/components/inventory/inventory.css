@@ -40,6 +40,8 @@
 .inventory-tag { display: inline-block; border-radius: 5px; padding: 1px 7px; background: #e8f0f8; white-space: nowrap; }
 .inventory-tag.muestra { background: #f0e9f7; }
 .inventory-tag.danado { background: #fde8e8; color: #97241f; }
+.inventory-tag.completa { background: #def3e6; color: #14532d; }
+.inventory-tag.vacia { background: #eceff3; }
 .inventory-tag.por_confirmar { background: #fdf0d5; color: #7d4a00; }
 .inventory td > .inventory-tag:not(:first-child) { margin-left: 7px; }
 .inventory-error, .inventory-warning { border-radius: 8px; padding: 10px 14px; margin: 10px 0; background: #fde8e8; color: #8b1d18; }

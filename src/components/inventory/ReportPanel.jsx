@@ -32,7 +32,7 @@ export default function ReportPanel({ data, member }) {
     {report && <>
       {report.pendingSkus.length > 0 && <p className="inventory-warning"><b>Reporte incompleto.</b> Faltan costos de {report.pendingSkus.length} {report.pendingSkus.length === 1 ? 'producto' : 'productos'} ({formatQty(report.totals.final.pendingQty)} unidades en existencia). Registra sus pedimentos en Importaciones.</p>}
       <div className="inventory-cards">
-        <div><span>Unidades al cierre</span><strong>{formatQty(report.totals.final.qty)}</strong></div>
+        <div><span>Piezas físicas al cierre</span><strong>{formatQty(report.pieces)}</strong></div>
         <div><span>Valor del inventario con costo</span><strong>{report.totals.final.pendingQty > 0 && !report.totals.final.cents ? 'Pendiente' : formatCents(report.totals.final.cents)}</strong></div>
         <div><span>Costo de ventas</span><strong>{formatCents(-report.totals.sales.cents || 0)}</strong></div>
       </div>

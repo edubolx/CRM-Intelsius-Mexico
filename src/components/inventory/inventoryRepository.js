@@ -46,7 +46,7 @@ export function createInventoryRepository(client) {
     async saveItem(item, isNew) {
       const row = {
         sku: item.sku.trim().toUpperCase(), description: item.description.trim(), family: item.family.trim(), unit: item.unit.trim() || 'pieza',
-        tracks_content: item.tracks_content, active: item.active, aliases: item.aliases,
+        kit: item.kit?.trim() || null, tracks_content: item.tracks_content, active: item.active, aliases: item.aliases,
       };
       const table = client.from('inv_items');
       const saved = unwrap(await (isNew ? table.insert(row) : table.update(row).eq('sku', row.sku)).select('sku'));

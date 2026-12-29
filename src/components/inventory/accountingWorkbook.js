@@ -1,3 +1,4 @@
+import { FORM_LABELS, describePiece, groupKits } from './kits.js';
 import { CONDITION_LABELS, CONTENT_LABELS, IMPORT_COSTS, MOVEMENT_LABELS, formatDate } from './inventoryLabels.js';
 
 const MONEY = '#,##0.00', QTY = '#,##0', UNIT = '#,##0.0000', RATE = '0.0000';
@@ -29,7 +30,8 @@ export function buildAccountingSheets(data, report, { generatedAt, generatedBy }
     ...PERIOD_COLUMNS.map(([key, label]) => {
       const row = [text(label), qty(totals[key].qty), money(totals[key].cents), qty(totals[key].pendingQty)];
       return key === 'final' ? row.map(bold) : row;
-    }), [],
+    }),
+    [text('Piezas físicas al cierre'), qty(report.pieces), text(''), text('')], [],
     [{ value: 'Notas', fontWeight: 'bold' }],
     ...reportNotes(report).map(note => [{ ...text(note), columnSpan: 4, wrap: true, height: 32, alignVertical: 'top' }, null, null, null]),
   ];
@@ -43,8 +45,8 @@ export function buildAccountingSheets(data, report, { generatedAt, generatedBy }
   ];
 
   const stock = [
-    head(['SKU', 'Descripción', 'Ubicación', 'Estado', 'Contenido', 'Unidades', 'Valor MXN']),
-    ...report.stock.map(row => [text(row.sku), text(describe(row.sku)), text(row.locationName), text(CONDITION_LABELS[row.condition]), text(CONTENT_LABELS[row.content]), qty(row.qty), money(row.cents)]),
+    head(['SKU', 'Descripción', 'Set incluido', 'Tipo', 'Ubicación', 'Estado', 'Piezas', 'Valor MXN']),
+    ...report.stock.map(row => [text(row.sku), text(describePiece(row, items)), text(row.set), text(FORM_LABELS[row.form]), text(row.locationName), text(CONDITION_LABELS[row.condition]), qty(row.qty), money(row.cents)]),
   ];
 
   const values = new Map(report.valuedRows.map(row => [`${row.operation.id}|${row.sku}`, row]));
@@ -78,20 +80,20 @@ export function buildAccountingSheets(data, report, { generatedAt, generatedBy }
   ];
 
   const clients = [
-    head(['Folio', 'Salida', 'Tipo', 'Cliente', 'Documento', 'Retorno esperado', 'SKU', 'Descripción', 'Unidades pendientes']),
-    ...report.withClients.flatMap(({ operation, lines }) => lines.map(line => [qty(operation.id), date(operation.op_date), text(operation.type === 'renta_salida' ? 'Renta' : 'Préstamo'), text(operation.client_name), text(operation.document),
-      date(operation.expected_return), text(line.sku), text(describe(line.sku)), qty(line.qty)])),
+    head(['Folio', 'Salida', 'Tipo', 'Cliente', 'Documento', 'Retorno esperado', 'SKU', 'Set incluido', 'Descripción', 'Piezas pendientes']),
+    ...report.withClients.flatMap(({ operation, lines }) => groupKits(lines, data.items).map(line => [qty(operation.id), date(operation.op_date), text(operation.type === 'renta_salida' ? 'Renta' : 'Préstamo'), text(operation.client_name), text(operation.document),
+      date(operation.expected_return), text(line.sku), text(line.set), text(describePiece(line, items)), qty(line.qty)])),
   ];
 
   const sheet = (name, data_, columns) => ({ sheet: name, data: data_, columns: widths(columns), stickyRowsCount: 1, orientation: 'landscape' });
   return [
     { sheet: 'Resumen', data: summary, columns: widths([30, 34, 20, 20]) },
     sheet('Valuación', valuation, [22, 36, 12, ...Array(13).fill(16)]),
-    sheet('Existencias', stock, [22, 36, 26, 14, 20, 12, 16]),
+    sheet('Existencias', stock, [22, 60, 20, 22, 26, 14, 12, 16]),
     sheet('Movimientos', movements, [8, 12, 28, 20, 26, 22, 34, 24, 14, 20, 11, 18, 30, 12, 44, 18]),
     sheet('Importaciones', imports, [20, 12, 26, 24, 18, 9, 12, 22, 11, 16, 16, 16, 16, 16, ...Array(7).fill(16)]),
     sheet('Costo de ventas', sales, [8, 12, 30, 20, 22, 36, 11, 18, 14]),
-    sheet('Con clientes', clients, [8, 12, 12, 30, 20, 16, 22, 36, 12]),
+    sheet('Con clientes', clients, [8, 12, 12, 30, 20, 16, 22, 20, 60, 12]),
   ];
 }
 
@@ -100,6 +102,8 @@ export function reportNotes(report) {
     'El costo incluye mercancía al tipo de cambio capturado, flete y seguro, IGI, DTA, PRV, agente aduanal y otros gastos, prorrateados por valor. No incluye IVA.',
     'La mercancía en renta o préstamo sigue siendo propiedad de la empresa y se incluye en el saldo final.',
   ];
+  const inside = report.totals.final.qty - report.pieces;
+  if (inside > 0) notes.push(`La hielera y el set que lleva adentro tienen cada uno su costo. Por eso Resumen y Valuación suman ${report.totals.final.qty} unidades, y Existencias ${report.pieces} piezas físicas: ${inside} sets van dentro de una hielera. El valor es el mismo.`);
   if (report.pendingSkus.length) notes.unshift(`REPORTE INCOMPLETO: faltan costos de ${report.pendingSkus.join(', ')}. Los totales en pesos no incluyen esos productos.`);
   for (const row of report.rows) {
     if (row.partialCoverage) notes.push(`${row.sku}: los pedimentos históricos cubren ${row.partialCoverage.covered} de las ${row.partialCoverage.opening} unidades del inventario inicial; el resto usa el mismo promedio.`);
