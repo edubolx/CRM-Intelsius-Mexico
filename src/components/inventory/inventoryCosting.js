@@ -1,6 +1,8 @@
 // Perpetual weighted-average cost in MXN. Money is integer cents so every report ties out exactly.
 // A SKU with any unit of unknown cost reports null (pending) instead of a partial figure.
 
+import { countPieces, groupKits } from './kits.js';
+
 const round = value => Math.round(value + Number.EPSILON);
 const addNullable = (a, b) => (a == null || b == null ? null : a + b);
 
@@ -135,9 +137,9 @@ export function buildReport({ items, operations, imports, locations }, from, to)
     }), { qty: 0, cents: 0, pendingQty: 0 });
   }
 
+  const stock = groupKits(stockAsOf({ operations, locations }, to, new Map(rows.map(row => [row.sku, row]))), items);
   return {
-    from, to, rows, totals, landedImports: ledger.landedImports,
-    stock: stockAsOf({ operations, locations }, to, new Map(rows.map(row => [row.sku, row]))),
+    from, to, rows, totals, stock, pieces: countPieces(stock), landedImports: ledger.landedImports,
     sales: ledger.rows.filter(row => row.category === 'sales' && row.operation.op_date >= from && row.operation.op_date <= to),
     withClients: outstandingRentals({ operations, locations }, to),
     pendingSkus: rows.filter(row => BUCKETS.some(bucket => row[bucket].cents == null)).map(row => row.sku),

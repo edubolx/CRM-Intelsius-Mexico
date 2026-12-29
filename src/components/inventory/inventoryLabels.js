@@ -15,7 +15,7 @@ export const MOVEMENT_LABELS = Object.freeze({
 // Imports have their own form; reversals start from the history.
 export const FORM_TYPES = Object.freeze(['venta', 'renta_salida', 'renta_retorno', 'prestamo_salida', 'prestamo_retorno', 'transferencia', 'cambio_estado', 'ajuste_entrada', 'ajuste_salida', 'inventario_inicial']);
 export const CONDITION_LABELS = Object.freeze({ disponible: 'Disponible', muestra: 'Muestra', danado: 'Dañado' });
-export const CONTENT_LABELS = Object.freeze({ vacia: 'Sin acumuladores', con_acumuladores: 'Con acumuladores', por_confirmar: 'Por confirmar', no_aplica: 'No aplica' });
+export const CONTENT_LABELS = Object.freeze({ vacia: 'Sin acumuladores', con_acumuladores: 'Con acumuladores', por_confirmar: 'Por confirmar', no_aplica: 'No aplica', en_hielera: 'Dentro de hielera' });
 export const CONTENT_CHOICES = Object.freeze(['vacia', 'con_acumuladores', 'por_confirmar']);
 export const ROLE_LABELS = Object.freeze({ admin: 'Administrador', operador: 'Operador', contador: 'Contador (solo lectura)' });
 export const IMPORT_COSTS = Object.freeze([

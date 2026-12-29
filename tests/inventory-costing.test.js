@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildReport, landImport, outstandingRentals } from '../src/components/inventory/inventoryCosting.js';
 import { buildAccountingSheets, reportNotes } from '../src/components/inventory/accountingWorkbook.js';
+import { countPieces, groupKits } from '../src/components/inventory/kits.js';
 
 const items = [{ sku: 'BOX', description: 'Caja', unit: 'pieza' }, { sku: 'GEL', description: 'Gel', unit: 'set' }];
 const locations = [{ code: 'A', name: 'Bodega A', kind: 'bodega' }, { code: 'B', name: 'Bodega B', kind: 'bodega' }, { code: 'EN_RENTA', name: 'En renta', kind: 'renta' }];
@@ -91,8 +92,21 @@ test('workbook sheets carry the same totals as the report', () => {
   const report = buildReport(data, '2026-01-01', '2026-01-31');
   const sheets = Object.fromEntries(buildAccountingSheets(data, report, { generatedAt: 'hoy', generatedBy: 'yo' }).map(sheet => [sheet.sheet, sheet.data]));
   assert.deepEqual(Object.keys(sheets), ['Resumen', 'Valuación', 'Existencias', 'Movimientos', 'Importaciones', 'Costo de ventas', 'Con clientes']);
-  assert.equal(sheets.Existencias[1][6].value, 600);
+  assert.equal(sheets.Existencias[1][7].value, 600);
   assert.equal(sheets['Costo de ventas'][1][7].value, 400);
   assert.equal(sheets['Valuación'].at(-1)[14].value, 600);
   for (const [name, rows] of Object.entries(sheets)) if (name !== 'Resumen') assert.ok(rows.every(row => row.length === rows[0].length), name);
+});
+
+const kitItems = [{ sku: 'BOX', description: 'Orca', tracks_content: true, kit: '23' }, { sku: 'COLD', description: 'Acumuladores fríos', tracks_content: false, kit: '23' }, { sku: 'WARM', description: 'Acumuladores', tracks_content: false, kit: '23' }, { sku: 'BIO', description: 'Bio', tracks_content: true, kit: null }];
+const at = (sku, content, qty, cents, location = 'A') => ({ sku, location, condition: 'disponible', content, qty, cents });
+
+test('a cooler with its set is one piece and keeps the value of both', () => {
+  const rows = [at('BOX', 'con_acumuladores', 3, 1000), at('BOX', 'vacia', 1, 333), at('COLD', 'en_hielera', 1, 70), at('WARM', 'en_hielera', 2, 101), at('WARM', 'no_aplica', 4, 200), at('BIO', 'con_acumuladores', 2, 50), at('BOX', 'con_acumuladores', 1, null, 'B'), at('COLD', 'en_hielera', 1, 70, 'B')];
+  const grouped = groupKits(rows, kitItems);
+  assert.deepEqual(grouped.map(row => [row.location, row.form, row.sku, row.set, row.qty, row.cents]), [
+    ['A', 'completa', 'BOX', 'COLD', 1, 403], ['A', 'completa', 'BOX', 'WARM', 2, 768], ['A', 'vacia', 'BOX', '', 1, 333],
+    ['A', 'suelto', 'WARM', '', 4, 200], ['A', 'completa', 'BIO', '', 2, 50], ['B', 'completa', 'BOX', 'COLD', 1, null]]);
+  assert.equal(countPieces(grouped), 11);
+  assert.equal(countPieces(groupKits([at('WARM', 'en_hielera', 2, 9)], kitItems)), 2);
 });

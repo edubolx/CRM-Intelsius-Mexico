@@ -164,6 +164,7 @@ El CRM pide correo y contraseña. Entra quien tenga una cuenta confirmada en Sup
 
 Vive en `src/components/inventory/` y usa las tablas `inv_*` de `migrations/2026-12-29_inventory_module.sql`.
 
+- **Hieleras completas:** una hielera y el set de acumuladores que lleva adentro conservan su propio SKU y costo, pero cuentan como una sola pieza. `inv_items.kit` indica la medida que comparten. La base exige que cada hielera completa se mueva junto con su set. Requiere `migrations/2026-12-29_inventory_kits.sql` antes de publicar la app.
 - **Acceso:** usa las mismas cuentas que el resto del CRM (ver "Inicio de sesión"). El rol `contador` solo ve el inventario, sin modificarlo.
 - **Historial:** los movimientos no se editan ni se borran; se cancelan con un movimiento contrario. PostgreSQL impide existencias negativas.
 - **Costo:** promedio ponderado en MXN, con gastos de importación prorrateados y sin IVA. Un producto sin pedimento aparece como "Pendiente".

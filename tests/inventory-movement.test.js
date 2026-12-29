@@ -33,3 +33,19 @@ test('returns skip lines with zero and loans default to 30 days', () => {
   assert.equal(defaultReturnDate('prestamo_salida', '2026-12-29'), '2027-01-28');
   assert.equal(defaultReturnDate('renta_salida', '2026-12-29'), '');
 });
+
+test('a full cooler moves with its set, and changing its content uses or frees a loose set', () => {
+  const kit = [{ sku: 'BOX', tracks_content: true, kit: '23' }, { sku: 'GEL', tracks_content: false, kit: '23' }];
+  const full = { ...line, content: 'con_acumuladores', set: 'GEL', to_content: 'con_acumuladores' };
+  const lines = values => build(values, { items: kit }).lines.map(row => [row.sku, row.qty, row.content, row.to_content, row.to_condition]);
+  assert.deepEqual(lines({ lines: [full] }), [['BOX', 2, 'con_acumuladores', undefined, undefined], ['GEL', 2, 'en_hielera', undefined, undefined]]);
+  assert.deepEqual(lines({ lines: [line] }), [['BOX', 2, 'vacia', undefined, undefined]]);
+  assert.throws(() => lines({ lines: [{ ...full, set: '' }] }), /selecciona el set/);
+  const change = { type: 'cambio_estado', reason: 'x' };
+  assert.deepEqual(lines({ ...change, lines: [{ ...full, to_content: 'vacia' }] })[1], ['GEL', 2, 'en_hielera', 'no_aplica', 'disponible']);
+  assert.deepEqual(lines({ ...change, lines: [{ ...full, to_condition: 'danado' }] })[1], ['GEL', 2, 'en_hielera', 'en_hielera', 'danado']);
+  assert.deepEqual(lines({ ...change, lines: [{ ...line, to_content: 'con_acumuladores', to_set: 'GEL' }] })[1], ['GEL', 2, 'no_aplica', 'en_hielera', 'disponible']);
+  const back = { type: 'renta_retorno', origin_op: '1' };
+  assert.deepEqual(lines({ ...back, lines: [{ ...full, to_location: 'B' }] })[1], ['GEL', 2, 'en_hielera', 'en_hielera', 'disponible']);
+  assert.throws(() => lines({ ...back, lines: [{ ...line, to_location: 'B', to_content: 'con_acumuladores' }] }), /sin acumuladores/);
+});

@@ -1,16 +1,23 @@
 import { addDays } from './inventoryLabels.js';
 
-export const bucketKey = row => [row.sku, row.location, row.condition, row.content].join('|');
+export const bucketKey = row => [row.sku, row.set || '', row.location, row.condition, row.content].join('|');
 export const isReturn = type => type === 'renta_retorno' || type === 'prestamo_retorno';
 export const isIncoming = type => type === 'inventario_inicial' || type === 'ajuste_entrada';
 export const needsClient = type => type === 'venta' || type === 'renta_salida' || type === 'prestamo_salida';
 export const needsReason = type => type === 'ajuste_entrada' || type === 'ajuste_salida' || type === 'cambio_estado';
 export const defaultReturnDate = (type, date) => (type === 'prestamo_salida' && date ? addDays(date, 30) : '');
 
+/** Filling an empty cooler takes a loose set of its size from the same place. */
+export const needsLooseSet = (form, line, item) => form.type === 'cambio_estado' && Boolean(item?.tracks_content && item.kit) && line.content !== 'con_acumuladores' && line.to_content === 'con_acumuladores';
+export const looseSets = (data, line, item) => {
+  const kit = new Set(data.items.filter(row => !row.tracks_content && row.kit === item.kit).map(row => row.sku));
+  return data.balances.filter(row => kit.has(row.sku) && row.content === 'no_aplica' && row.location === line.location && row.condition === line.condition);
+};
+
 /** Turns form state into the RPC payload, or throws the message the person should read. */
 export function buildMovement(form, { items, companies = [], requestId }) {
   const bySku = new Map(items.map(item => [item.sku, item]));
-  const lines = form.lines.filter(line => (isReturn(form.type) ? Number(line.qty) !== 0 : true)).map((line, index) => {
+  const lines = form.lines.filter(line => (isReturn(form.type) ? Number(line.qty) !== 0 : true)).flatMap((line, index) => {
     const fail = message => { throw new Error(`Renglón ${index + 1}: ${message}`); };
     const qty = Number(line.qty);
     if (!Number.isInteger(qty) || qty <= 0) fail('la cantidad debe ser un entero mayor a 0.');
@@ -32,7 +39,15 @@ export function buildMovement(form, { items, companies = [], requestId }) {
       row.to_condition = line.to_condition || line.condition;
       row.to_content = noContent ? 'no_aplica' : line.to_content || row.content;
     }
-    return row;
+    const item = bySku.get(line.sku);
+    if (noContent || !item.kit) return row;
+    // The set inside a full cooler moves with it, as its own line.
+    const full = row.content === 'con_acumuladores', willBeFull = (row.to_content ?? row.content) === 'con_acumuladores';
+    if (!full && !willBeFull) return row;
+    if (!full && isReturn(form.type)) fail('registra el retorno sin acumuladores y después cambia su contenido.');
+    const set = full ? line.set : line.to_set;
+    if (!set) fail('selecciona el set de acumuladores que va en la hielera.');
+    return [row, { ...row, sku: set, content: full ? 'en_hielera' : 'no_aplica', ...(row.to_content ? { to_content: willBeFull ? 'en_hielera' : 'no_aplica' } : {}) }];
   });
   if (!lines.length) throw new Error('Agrega al menos un producto.');
   if (needsClient(form.type) && !form.client_name.trim()) throw new Error('El cliente es obligatorio.');
